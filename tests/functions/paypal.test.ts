@@ -4,8 +4,7 @@ import { decide, PAYPAL_PLANS, planMatches, subscriptionIdFromEvent, verifyWebho
 const USER = '11111111-2222-3333-4444-555555555555';
 const OTHER = '99999999-2222-3333-4444-555555555555';
 const NOW = Date.parse('2026-12-01T12:00:00Z');
-const MONTHLY = PAYPAL_PLANS.find((p) => p.productId === 'offly_pro_monthly')!;
-const YEARLY = PAYPAL_PLANS.find((p) => p.productId === 'offly_pro_yearly')!;
+const MONTHLY = PAYPAL_PLANS.find((p) => p.productId === 'offly_monthly')!;
 
 const sub = (over: Partial<PaypalSubscription> = {}, bi: PaypalSubscription['billing_info'] = {}): PaypalSubscription => ({
   id: 'I-ABC123456789',
@@ -15,7 +14,7 @@ const sub = (over: Partial<PaypalSubscription> = {}, bi: PaypalSubscription['bil
   start_time: '2026-11-30T10:00:00Z',
   subscriber: { payer_id: 'PAYER1' },
   billing_info: {
-    last_payment: { amount: { value: '3.99', currency_code: 'USD' }, time: '2026-11-30T10:01:00Z' },
+    last_payment: { amount: { value: '6.99', currency_code: 'USD' }, time: '2026-11-30T10:01:00Z' },
     next_billing_time: '2026-12-30T10:00:00Z',
     cycle_executions: [{ tenure_type: 'REGULAR', cycles_completed: 1 }],
     ...bi,
@@ -46,7 +45,7 @@ describe('PayPal: decisão de acesso (anti-fraude)', () => {
 
   it('pagamento abaixo do preço ou noutra moeda não conta', () => {
     expect(decide(sub({}, { last_payment: { amount: { value: '0.50', currency_code: 'USD' }, time: '2026-11-30T10:01:00Z' } }), USER, NOW).kind).toBe('none');
-    expect(decide(sub({}, { last_payment: { amount: { value: '3.99', currency_code: 'BRL' }, time: '2026-11-30T10:01:00Z' } }), USER, NOW).kind).toBe('none');
+    expect(decide(sub({}, { last_payment: { amount: { value: '6.99', currency_code: 'BRL' }, time: '2026-11-30T10:01:00Z' } }), USER, NOW).kind).toBe('none');
   });
 
   it('suspensa ou expirada retira o acesso', () => {
@@ -64,21 +63,11 @@ describe('PayPal: decisão de acesso (anti-fraude)', () => {
     expect(decide(sub(), USER, Date.parse('2027-01-02T10:02:00Z'))).toMatchObject({ kind: 'revoke', reason: 'period_over' });
   });
 
-  it('teste grátis só no plano anual e no máximo 8 dias', () => {
-    const trial = sub({ plan_id: YEARLY.planId }, { last_payment: undefined, next_billing_time: '2026-12-07T10:00:00Z', cycle_executions: [{ tenure_type: 'TRIAL', cycles_completed: 1 }, { tenure_type: 'REGULAR', cycles_completed: 0 }] });
-    expect(decide(trial, USER, NOW)).toMatchObject({ kind: 'grant', trial: true, periodEnd: '2026-12-07T10:00:00.000Z' });
-    // next_billing_time adulterado/longe: limitado a 7+1 dias.
-    const far = { ...trial, billing_info: { ...trial.billing_info, next_billing_time: '2027-06-01T00:00:00Z' } };
-    expect(decide(far, USER, NOW)).toMatchObject({ periodEnd: '2026-12-08T10:00:00.000Z' });
-    // plano mensal não tem teste
-    expect(decide(sub({}, { last_payment: undefined }), USER, NOW).kind).toBe('none');
-    // depois do teste, sem pagamento: fora
-    expect(decide(trial, USER, Date.parse('2026-12-09T00:00:00Z'))).toMatchObject({ kind: 'revoke', reason: 'trial_over' });
-  });
-
-  it('anual pago dá um ano', () => {
-    const y = sub({ plan_id: YEARLY.planId }, { last_payment: { amount: { value: '24.99', currency_code: 'USD' }, time: '2026-12-07T10:00:00Z' } });
-    expect(decide(y, USER, NOW)).toMatchObject({ kind: 'grant', periodEnd: '2027-12-10T10:00:00.000Z' });
+  it('há um só plano: $6.99 por mês, sem teste grátis', () => {
+    expect(PAYPAL_PLANS).toHaveLength(1);
+    expect(MONTHLY).toMatchObject({ price: '6.99', interval: 'MONTH', trialDays: 0 });
+    // sem pagamento não há acesso, mesmo no início
+    expect(decide(sub({}, { last_payment: undefined, cycle_executions: [{ tenure_type: 'REGULAR', cycles_completed: 0 }] }), USER, NOW)).toEqual({ kind: 'none', reason: 'not_paid' });
   });
 });
 
@@ -112,9 +101,9 @@ describe('PayPal: webhooks', () => {
           status: 200,
         })) as typeof fetch,
     });
-    expect(await planMatches(plan('3.99', 'MONTH'), 't', MONTHLY)).toBe(true);
+    expect(await planMatches(plan('6.99', 'MONTH'), 't', MONTHLY)).toBe(true);
     expect(await planMatches(plan('0.99', 'MONTH'), 't', MONTHLY)).toBe(false);
-    expect(await planMatches(plan('3.99', 'YEAR'), 't', MONTHLY)).toBe(false);
-    expect(await planMatches(plan('3.99', 'MONTH', 'INACTIVE'), 't', MONTHLY)).toBe(false);
+    expect(await planMatches(plan('6.99', 'YEAR'), 't', MONTHLY)).toBe(false);
+    expect(await planMatches(plan('6.99', 'MONTH', 'INACTIVE'), 't', MONTHLY)).toBe(false);
   });
 });

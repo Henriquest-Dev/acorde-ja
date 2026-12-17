@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>PayloadContent</key>
+  <array>
+    <dict>
+      <key>DNSSettings</key>
+      <dict>
+        <key>DNSProtocol</key>
+        <string>HTTPS</string>
+        <key>ServerURL</key>
+        <string>https://doh.cleanbrowsing.org/doh/family-filter/</string>
+        <key>ServerAddresses</key>
+        <array>
+          <string>185.228.168.168</string>
+          <string>185.228.169.168</string>
+          <string>2a0d:2a00:1::</string>
+          <string>2a0d:2a00:2::</string>
+        </array>
+      </dict>
+      <key>PayloadDescription</key>
+      <string>Filtra sites adultos em todo o aparelho (Wi-Fi e dados móveis).</string>
+      <key>PayloadDisplayName</key>
+      <string>offly · Filtro de DNS</string>
+      <key>PayloadIdentifier</key>
+      <string>app.offly.protection.dns</string>
+      <key>PayloadType</key>
+      <string>com.apple.dnsSettings.managed</string>
+      <key>PayloadUUID</key>
+      <string>8EBA4E5E-D9F4-4D39-94FC-8A322807BA00</string>
+      <key>PayloadVersion</key>
+      <integer>1</integer>
+    </dict>
+  </array>
+  <key>PayloadDescription</key>
+  <string>Proteção do offly: bloqueia sites adultos, proxies e VPNs de contorno em todo o aparelho, em qualquer navegador ou app. Para remover: Definições &gt; Geral &gt; VPN e gestão de dispositivos.</string>
+  <key>PayloadDisplayName</key>
+  <string>offly · Proteção</string>
+  <key>PayloadIdentifier</key>
+  <string>app.offly.protection</string>
+  <key>PayloadOrganization</key>
+  <string>offly</string>
+  <key>PayloadRemovalDisallowed</key>
+  <false/>
+  <key>PayloadType</key>
+  <string>Configuration</string>
+  <key>PayloadUUID</key>
+  <string>926C8CEA-E11A-487B-B18B-9A10CD5E437F</string>
+  <key>PayloadVersion</key>
+  <integer>1</integer>
+</dict>
+</plist>

@@ -1,5 +1,4 @@
 import { IS_WEB } from '@/platform';
-import { requirePlan } from '@/features/billing/access';
 import { CHALLENGE_PRESETS, MAX_CHALLENGE_DAYS, MIN_CHALLENGE_DAYS, addDays, formatDayMonth, type ChallengeGoal } from '@acorde/core';
 import { Feather } from '@expo/vector-icons';
 import { useState } from 'react';
@@ -31,7 +30,6 @@ export function ChallengeSetup({
   const toggle = (g: ChallengeGoal) => setGoals((cur) => (cur.includes(g) ? cur.filter((x) => x !== g) : [...cur, g]));
 
   const accept = async () => {
-    if (!requirePlan('challenge')) return;
     setBusy(true);
     try {
       const r = await startChallenges(goals, days);

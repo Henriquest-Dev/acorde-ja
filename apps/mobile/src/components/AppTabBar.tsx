@@ -27,7 +27,6 @@ export function AppTabBar({ state, descriptors, emitter, navigateToTab }: Bottom
       style={[styles.bar, { backgroundColor: colors.background, borderTopColor: colors.border, paddingBottom: Math.max(insets.bottom, 8) }]}
     >
       {state.routes.map((route, index) => {
-        if (IS_WEB && route.name === 'protection') return null;
         const focused = state.index === index;
         const { options } = descriptors[route.key]!;
         const label = (options.title ?? route.name) as string;

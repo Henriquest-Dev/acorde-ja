@@ -114,7 +114,7 @@ export default function LauncherSettings() {
         <ListRow
           icon={{ set: 'feather', name: 'lock' }}
           title="Pausa de intenção"
-          subtitle="Faz parte do plano Pro"
+          subtitle="Faz parte do plano offly"
           chevron
           onPress={() => requirePlan('intention_pause')}
         />

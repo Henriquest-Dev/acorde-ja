@@ -16,7 +16,7 @@ const ITEMS: { title: string; icon: RowIcon; href: Href }[] = [
 
 const MORE: { title: string; icon: RowIcon; href: Href }[] = [
   { title: 'A minha conta', icon: { set: 'feather', name: 'user' }, href: '/settings/sync' },
-  { title: 'Planos', icon: { set: 'feather', name: 'credit-card' }, href: '/settings/billing' },
+  { title: 'Plano offly', icon: { set: 'feather', name: 'credit-card' }, href: '/settings/billing' },
   { title: 'Permissões do telemóvel', icon: { set: 'mci', name: 'shield-check-outline' }, href: '/settings/permissions' },
   { title: 'Ecrã inicial (launcher)', icon: { set: 'feather', name: 'smartphone' }, href: '/settings/launcher' },
   { title: 'Aparência', icon: { set: 'feather', name: 'sun' }, href: '/settings/appearance' },

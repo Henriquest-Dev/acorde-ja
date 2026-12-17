@@ -11,6 +11,7 @@
   var IDLE_MS = 30 * 60 * 1000;
 
   var PLANS = {
+    offly_monthly: 'offly · Mensal',
     offly_pro_monthly: 'Pro · Mensal',
     offly_pro_yearly: 'Pro · Anual',
     offly_pro_ai_monthly: 'Pro + IA · Mensal',

@@ -46,7 +46,7 @@ export default function Done() {
         </AppText>
         <AppText variant="body" tone="secondary" align="center" style={{ marginTop: spacing.md, maxWidth: 260 }}>
           {IS_WEB
-            ? 'Bem-vindo ao offly. O Offy, o foco, a respiração, os hábitos e a família já estão prontos.'
+            ? 'Bem-vindo ao offly. Próximo passo: proteger este aparelho no separador Proteção. O Offy, os desafios, o foco e a família já estão prontos.'
             : allGranted
               ? 'O offly já está a proteger o seu tempo. Vamos nessa!'
               : 'O offly está configurado. Algumas protecções precisam de permissões — pode activá-las quando quiser.'}

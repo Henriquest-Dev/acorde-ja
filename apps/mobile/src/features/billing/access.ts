@@ -53,8 +53,7 @@ export function useCanUse(feature: Feature): boolean {
 /** Se não tiver acesso, explica e abre os Planos. Devolve true se pode continuar. */
 export function requirePlan(feature: Feature): boolean {
   if (canUse(feature, usePrefs.getState().prefs.plan)) return true;
-  const need = NEEDS[feature] === 'pro_ai' ? 'Pro + IA' : 'Pro';
-  toast(`${LABEL[feature]} faz parte do plano ${need}.`);
+  toast(`${LABEL[feature]} faz parte do plano offly ($6.99/mês).`);
   router.push('/settings/billing');
   return false;
 }

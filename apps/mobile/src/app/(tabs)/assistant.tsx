@@ -37,7 +37,7 @@ const OFFLINE_TEXT: Record<AssistantUnavailableError['reason'], string> = {
   rate_limited: 'Atingiu o limite de mensagens de hoje. Volte amanhã — entretanto, experimente o exercício abaixo.',
   network: 'Sem ligação à Internet. Entretanto, experimente o exercício abaixo — funciona offline.',
   server: 'O assistente está indisponível neste momento. Tente novamente daqui a pouco.',
-  premium: 'Conversar comigo faz parte do plano Pro + IA. Se for uma emergência, «Preciso de ajuda agora» é sempre gratuito.',
+  premium: 'Conversar comigo faz parte do plano offly ($6.99/mês). Se for uma emergência, «Preciso de ajuda agora» é sempre gratuito.',
 };
 
 /** Assistente IA — apoio e orientação. */
@@ -347,7 +347,7 @@ function Bubble({ message, voice, onFamily }: { message: ChatMessage; voice: boo
             }
           : card === 'plans'
             ? {
-                title: 'Ver o plano Pro + IA',
+                title: 'Ver o plano offly',
                 sub: 'Assistente Offy sempre contigo',
                 go: () => router.push('/settings/billing'),
               }

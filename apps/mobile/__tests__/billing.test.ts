@@ -8,7 +8,7 @@ import { PLANS } from '@/features/billing/plans';
 
 describe('faturação PayPal', () => {
   it('sem servidor recusa a compra e nunca abre o PayPal nem simula', async () => {
-    await expect(purchase('pro', { usd: 3.99, productId: 'offly_pro_monthly' })).rejects.toBeInstanceOf(BillingNotConfiguredError);
+    await expect(purchase('offly', { usd: 6.99, productId: 'offly_monthly' })).rejects.toBeInstanceOf(BillingNotConfiguredError);
     await expect(restorePurchases()).rejects.toBeInstanceOf(BillingNotConfiguredError);
     expect(WebBrowser.openAuthSessionAsync).not.toHaveBeenCalled();
   });
@@ -19,7 +19,8 @@ describe('faturação PayPal', () => {
   });
 
   it('os produtos do app são os mesmos que o servidor conhece no PayPal', () => {
-    const ids = PLANS.flatMap((p) => Object.values(p.prices).map((x) => x!.productId)).sort();
-    expect(ids).toEqual(['offly_family_yearly', 'offly_pro_ai_monthly', 'offly_pro_ai_yearly', 'offly_pro_monthly', 'offly_pro_yearly']);
+    const ids = PLANS.flatMap((p) => (p.monthly ? [p.monthly.productId] : []));
+    expect(ids).toEqual(['offly_monthly']);
+    expect(PLANS.find((p) => p.id === 'offly')?.monthly?.usd).toBe(6.99);
   });
 });
