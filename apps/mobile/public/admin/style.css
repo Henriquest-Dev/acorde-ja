@@ -145,3 +145,16 @@ td .who b { font-weight: 500; }
 }
 .lg-a { background: #5c5c5c; }
 .lg-b { background: #fff; }
+.btn-sm { height: 30px; padding: 0 10px; font-size: 12px; border-radius: 8px; }
+.btn-danger { color: var(--bad); }
+.btn-danger:hover { border-color: var(--bad); }
+.btn-danger-solid { background: var(--bad); color: #000; border-color: var(--bad); font-weight: 600; }
+.modal {
+  position: fixed; z-index: 30; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(440px, calc(100vw - 32px));
+  background: var(--panel); border: 1px solid var(--line-2); border-radius: 18px; padding: 22px;
+}
+.modal h3 { margin: 0 0 6px; font-size: 18px; }
+.modal p { margin: 0 0 14px; }
+.modal-actions { justify-content: flex-end; margin-top: 6px; }
+td .badge + .badge { margin-left: 6px; }
+td .toolbar { flex-wrap: nowrap; }

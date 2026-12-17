@@ -225,6 +225,7 @@
   var VIEWS = [
     ['overview', 'Visão geral'],
     ['subs', 'Assinaturas'],
+    ['users', 'Utilizadores'],
     ['payments', 'Pagamentos'],
     ['events', 'Eventos'],
     ['audit', 'Acessos'],
@@ -252,7 +253,7 @@
     document.querySelectorAll('.nav button').forEach(function (b, i) {
       if (VIEWS[i][0] === view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
-    ({ overview: viewOverview, subs: viewSubs, payments: viewPayments, events: viewEvents, audit: viewAudit })[view]();
+    ({ overview: viewOverview, subs: viewSubs, users: viewUsers, payments: viewPayments, events: viewEvents, audit: viewAudit })[view]();
   }
 
   function header(title, sub, tools) {
@@ -473,6 +474,117 @@
     ];
     if (withEmail) cols.splice(1, 0, ['Conta', function (r) { return r.email || '—'; }]);
     return table(cols, rows);
+  }
+
+  // Utilizadores: ver, bloquear, desbloquear e apagar contas.
+  var usersState = { search: '', filter: '', page: 0 };
+  async function viewUsers() {
+    var f = usersState;
+    var search = h('input', { class: 'input', type: 'search', placeholder: 'Email ou nome', value: f.search, 'aria-label': 'Pesquisar' });
+    search.style.width = '240px';
+    var filter = h('select', { class: 'input', 'aria-label': 'Filtro', onchange: function () { f.filter = filter.value; f.page = 0; load(); } },
+      [['', 'Todas as contas'], ['paying', 'Com plano pago'], ['free', 'Grátis'], ['banned', 'Bloqueadas'], ['admins', 'Administradores']].map(function (o) {
+        return h('option', { value: o[0], selected: f.filter === o[0], text: o[1] });
+      }));
+    filter.style.width = '180px';
+    var timer;
+    search.addEventListener('input', function () {
+      clearTimeout(timer);
+      timer = setTimeout(function () { f.search = search.value.trim(); f.page = 0; load(); }, 350);
+    });
+    var list = h('div', null, h('div', { class: 'loading', text: 'A carregar…' }));
+    content.replaceChildren(header('Utilizadores', 'Todas as contas do offly. Bloquear impede de entrar; apagar elimina a conta e cancela as assinaturas no PayPal.', [search, filter, refreshBtn(load)]), list);
+
+    async function load() {
+      list.replaceChildren(h('div', { class: 'loading', text: 'A carregar…' }));
+      var d;
+      try { d = await api('users', { search: f.search, filter: f.filter, page: f.page }); } catch (e) { list.replaceChildren(h('div', { class: 'empty', text: 'Não foi possível carregar (' + e.code + ').' })); return; }
+      var pages = Math.max(1, Math.ceil(d.total / 50));
+      var owner = state.me.role === 'owner';
+      list.replaceChildren(
+        table([
+          ['Nome', function (r) { return h('div', { class: 'who' }, h('b', { text: r.display_name || '(sem nome)' }), h('span', { class: 'muted', text: r.email })); }],
+          ['Plano', function (r) { return r.plan ? PLANS[r.plan] || r.plan : h('span', { class: 'muted', text: 'Grátis' }); }],
+          ['Estado', function (r) {
+            return [
+              r.banned ? h('span', { class: 'badge b-bad', text: 'Bloqueada' }) : h('span', { class: 'badge b-ok', text: 'Ativa' }),
+              r.admin_role ? h('span', { class: 'badge b-info', text: 'Admin · ' + r.admin_role }) : null,
+              r.in_family ? h('span', { class: 'badge b-dim', text: 'Família' }) : null,
+            ];
+          }],
+          ['Criada', function (r) { return date(r.created_at); }],
+          ['Último login', function (r) { return r.last_sign_in_at ? date(r.last_sign_in_at, true) : '—'; }],
+          ['País', function (r) { return r.country || '—'; }],
+          ['Ações', function (r) {
+            if (!owner || r.admin_role || r.id === state.me.id) return h('span', { class: 'dim', text: '—' });
+            return h('div', { class: 'toolbar' },
+              r.banned
+                ? h('button', { class: 'btn btn-sm', type: 'button', text: 'Desbloquear', onclick: function () { userAction('user_unblock', r, load); } })
+                : h('button', { class: 'btn btn-sm', type: 'button', text: 'Bloquear', onclick: function () { userAction('user_block', r, load); } }),
+              h('button', { class: 'btn btn-sm btn-danger', type: 'button', text: 'Apagar', onclick: function () { userAction('user_delete', r, load); } }));
+          }],
+        ], d.rows),
+        h('div', { class: 'pager' },
+          h('span', { text: int(d.total) + ' contas' }),
+          h('div', { class: 'toolbar' },
+            h('button', { class: 'btn', type: 'button', text: 'Anterior', disabled: f.page === 0, onclick: function () { f.page--; load(); } }),
+            h('span', { class: 'muted', text: 'Página ' + (f.page + 1) + ' de ' + pages }),
+            h('button', { class: 'btn', type: 'button', text: 'Seguinte', disabled: f.page + 1 >= pages, onclick: function () { f.page++; load(); } }))));
+    }
+    load();
+  }
+
+  var ACTIONS = {
+    user_block: ['Bloquear conta', 'A pessoa deixa de conseguir entrar no offly (app e site). As assinaturas no PayPal não são canceladas. Podes desbloquear depois.', 'Bloquear'],
+    user_unblock: ['Desbloquear conta', 'A pessoa volta a conseguir entrar.', 'Desbloquear'],
+    user_delete: ['Apagar conta', 'Apaga a conta e todos os dados dela para sempre. As assinaturas ativas no PayPal são canceladas primeiro, para não continuar a cobrar. Não se pode desfazer.', 'Apagar para sempre'],
+  };
+  var ERRORS = {
+    confirmation_mismatch: 'O email escrito não é o desta conta.',
+    cannot_target_self: 'Não podes fazer isto à tua própria conta.',
+    cannot_target_admin: 'Não podes fazer isto a um administrador.',
+    paypal_cancel_failed: 'O PayPal não cancelou a assinatura. A conta não foi apagada; tenta outra vez.',
+    paypal_unavailable: 'O PayPal não respondeu. A conta não foi apagada; tenta outra vez.',
+    forbidden: 'Só o administrador principal (owner) pode fazer isto.',
+  };
+
+  function userAction(action, r, done) {
+    var a = ACTIONS[action];
+    var needsConfirm = action !== 'user_unblock';
+    var input = needsConfirm ? h('input', { class: 'input', type: 'email', autocomplete: 'off', id: 'confirm', placeholder: r.email }) : null;
+    var err = h('div', { class: 'error', role: 'alert' });
+    var go = h('button', { class: 'btn ' + (action === 'user_delete' ? 'btn-danger-solid' : 'btn-primary'), type: 'submit', text: a[2] });
+    var overlay = h('div', { class: 'overlay' });
+    function close() { overlay.remove(); modal.remove(); document.removeEventListener('keydown', onKey); }
+    function onKey(e) { if (e.key === 'Escape') close(); }
+    var modal = h('form', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': a[0], novalidate: true, onsubmit: async function (e) {
+      e.preventDefault();
+      err.textContent = '';
+      if (needsConfirm && input.value.trim().toLowerCase() !== String(r.email).toLowerCase()) { err.textContent = 'Escreve exatamente o email da conta.'; return; }
+      go.disabled = true;
+      go.textContent = 'A tratar…';
+      try {
+        var res = await api(action, { id: r.id, confirm: needsConfirm ? input.value.trim() : undefined });
+        close();
+        toast(action === 'user_delete' ? 'Conta apagada' + (res.cancelled && res.cancelled.length ? ' · ' + res.cancelled.length + ' assinatura(s) canceladas no PayPal' : '') : action === 'user_block' ? 'Conta bloqueada' : 'Conta desbloqueada');
+        state.overview = null;
+        done();
+      } catch (ex) {
+        err.textContent = ERRORS[ex.code] || 'Falhou (' + ex.code + ').';
+        go.disabled = false;
+        go.textContent = a[2];
+      }
+    } },
+      h('h3', { text: a[0] }),
+      h('p', { class: 'muted', text: a[1] }),
+      h('div', { class: 'secret' }, h('b', { text: r.display_name || '(sem nome)' }), ' · ', r.email),
+      needsConfirm ? h('div', { class: 'field' }, h('label', { for: 'confirm', text: 'Para confirmar, escreve o email da conta' }), input) : null,
+      err,
+      h('div', { class: 'toolbar modal-actions' }, h('button', { class: 'btn', type: 'button', text: 'Cancelar', onclick: close }), go));
+    overlay.addEventListener('click', close);
+    document.addEventListener('keydown', onKey);
+    document.body.append(overlay, modal);
+    (input || go).focus();
   }
 
   // Pagamentos

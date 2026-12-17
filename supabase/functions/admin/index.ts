@@ -116,7 +116,7 @@ Deno.serve(async (req) => {
   try {
     if (action === 'me') {
       await log();
-      return json({ email: user.email, role: role.role, mfa: claims(jwt).aal === 'aal2' });
+      return json({ id: user.id, email: user.email, role: role.role, mfa: claims(jwt).aal === 'aal2' });
     }
 
     if (action === 'overview') {
@@ -258,6 +258,70 @@ Deno.serve(async (req) => {
       }
       await log({ result }, id);
       return json({ result });
+    }
+
+    if (action === 'users') {
+      const filter = String(body.filter ?? '');
+      if (!['', 'paying', 'free', 'banned', 'admins'].includes(filter)) return json({ error: 'invalid_filter' }, 400);
+      const search = String(body.search ?? '').slice(0, 100).replace(/[%_\\]/g, '');
+      const page = Math.max(0, Math.min(1000, Number(body.page ?? 0) | 0));
+      const { data, error } = await admin.rpc('admin_list_users', {
+        p_search: search || null,
+        p_filter: filter || null,
+        p_limit: 50,
+        p_offset: page * 50,
+      });
+      if (error) throw error;
+      await log({ search: search || undefined, filter: filter || undefined, page });
+      return json(data);
+    }
+
+    // Bloquear, desbloquear e apagar contas: só 'owner', nunca a si próprio nem a outro admin,
+    // e (bloquear/apagar) só com o email da conta escrito de novo como confirmação.
+    if (action === 'user_block' || action === 'user_unblock' || action === 'user_delete') {
+      if (role.role !== 'owner') return json({ error: 'forbidden' }, 403);
+      const id = String(body.id ?? '');
+      if (!UUID.test(id)) return json({ error: 'invalid_id' }, 400);
+      if (id === user.id) return json({ error: 'cannot_target_self' }, 400);
+      const { data: target } = await admin.auth.admin.getUserById(id);
+      if (!target?.user) return json({ error: 'not_found' }, 404);
+      const { data: isAdmin } = await admin.from('admin_users').select('user_id').eq('user_id', id).maybeSingle();
+      if (isAdmin) return json({ error: 'cannot_target_admin' }, 400);
+      const email = (target.user.email ?? '').toLowerCase();
+      if (action !== 'user_unblock' && String(body.confirm ?? '').trim().toLowerCase() !== email) {
+        return json({ error: 'confirmation_mismatch' }, 400);
+      }
+
+      if (action === 'user_block' || action === 'user_unblock') {
+        const { error } = await admin.auth.admin.updateUserById(id, { ban_duration: action === 'user_block' ? '876000h' : 'none' });
+        if (error) throw error;
+        await log({ email }, id);
+        return json({ ok: true });
+      }
+
+      // Apagar: primeiro cancelar no PayPal as assinaturas que ainda cobram, para ninguém
+      // continuar a pagar por uma conta que já não existe.
+      const { data: subs } = await admin.from('subscriptions').select('original_transaction_id').eq('user_id', id).eq('store', 'paypal');
+      const { data: pending } = await admin.from('paypal_checkouts').select('subscription_id').eq('user_id', id);
+      const ids = [...new Set([...(subs ?? []).map((s) => s.original_transaction_id), ...(pending ?? []).map((p) => p.subscription_id)])]
+        .filter((x): x is string => !!x && SUB_ID_RE.test(x));
+      const cancelled: string[] = [];
+      if (ids.length) {
+        const pp = await paypal();
+        if (!pp) return json({ error: 'not_configured' }, 503);
+        for (const sid of ids) {
+          const s = await getSubscription(pp.env, pp.token, sid).catch(() => undefined);
+          if (s === undefined) return json({ error: 'paypal_unavailable', subscription: sid }, 502);
+          if (!s || !['ACTIVE', 'SUSPENDED', 'APPROVED'].includes(s.status)) continue;
+          const r = await paypalApi(pp.env, pp.token, 'POST', `/v1/billing/subscriptions/${sid}/cancel`, { reason: 'Conta offly eliminada' });
+          if (r.status !== 204 && r.status !== 422) return json({ error: 'paypal_cancel_failed', subscription: sid }, 502);
+          cancelled.push(sid);
+        }
+      }
+      await log({ email, cancelled }, id);
+      const { error } = await admin.auth.admin.deleteUser(id);
+      if (error) throw error;
+      return json({ ok: true, cancelled });
     }
 
     return json({ error: 'invalid_action' }, 400);

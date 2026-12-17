@@ -44,3 +44,6 @@ opções ficam escondidas e mostram um botão para descarregar o app Android.
   (migração `20261217000001_admin_dashboard.sql`). CORS só para a origem de `WEB_APP_URL` (+ `ADMIN_ORIGINS`).
 - Cada pedido fica em `audit_logs` (secção "Acessos"); limite de 120 pedidos por minuto.
 - Sessão só no separador (sessionStorage) e termina após 30 min parado. CSP estrita, sem scripts de terceiros.
+- Utilizadores (só `owner`): ver nome/email/plano, bloquear/desbloquear (ban no Supabase Auth) e apagar
+  (cancela primeiro no PayPal as assinaturas que ainda cobram). Nunca sobre si próprio nem sobre outro admin;
+  bloquear e apagar pedem o email da conta escrito de novo.
