@@ -102,7 +102,7 @@ Deno.serve(async (req) => {
 
       // Site: volta para o próprio site (endereço fixo nos segredos, nunca vindo do pedido).
       const web = String(Deno.env.get('WEB_APP_URL') ?? '').replace(/\/+$/, '');
-      const fromWeb = body.platform === 'web' && /^https:\/\/[a-z0-9.-]+$/i.test(web);
+      const fromWeb = body.platform === 'web' && /^https:\/\/[a-z0-9.-]+(\/[a-z0-9._-]+)*$/i.test(web);
       const back = fromWeb ? `${web}/settings/billing?paypal=` : `${url}/functions/v1/paypal-webhook?return=`;
       const created = await paypalApi<{ id?: string; links?: { rel: string; href: string }[] }>(
         env,

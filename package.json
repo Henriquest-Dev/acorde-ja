@@ -13,7 +13,8 @@
     "test:db": "bash scripts/test-db.sh",
     "mobile": "npm run start -w @acorde/mobile",
     "test:functions": "vitest run --root tests",
-    "build:web": "npm run build:web -w @acorde/mobile"
+    "build:web": "npm run build:web -w @acorde/mobile",
+    "build:pages": "EXPO_WEB_BASE_URL=/acorde-ja npm run build:web -w @acorde/mobile"
   },
   "engines": {
     "node": ">=20"

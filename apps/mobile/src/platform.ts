@@ -16,3 +16,10 @@ export const NATIVE_ONLY_ROUTES = [
   '/settings/strict',
   '/protection',
 ];
+
+/** URL absoluto de uma rota do site, com o caminho base (ex.: GitHub Pages em /acorde-ja). */
+export function webUrl(route: string): string {
+  const base = (process.env.EXPO_BASE_URL ?? '').replace(/\/+$/, '');
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  return `${origin}${base}/${route.replace(/^\/+/, '')}`;
+}

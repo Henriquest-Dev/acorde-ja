@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
+import { IS_WEB, webUrl } from '@/platform';
 import { getSupabase, requireSupabase } from './supabase';
 
 export function useSession(): { session: Session | null; loading: boolean } {
@@ -20,7 +21,7 @@ export function useSession(): { session: Session | null; loading: boolean } {
   return { session, loading };
 }
 
-const redirectTo = () => Linking.createURL('auth/callback');
+const redirectTo = () => (IS_WEB ? webUrl('auth/callback') : Linking.createURL('auth/callback'));
 
 export async function signUp(email: string, password: string, name?: string) {
   const { data, error } = await requireSupabase().auth.signUp({

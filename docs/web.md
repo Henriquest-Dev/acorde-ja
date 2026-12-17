@@ -25,3 +25,12 @@ opções ficam escondidas e mostram um botão para descarregar o app Android.
 ## Supabase
 - Auth → URL Configuration: Site URL = `https://<domínio>`, Redirect URLs inclui `https://<domínio>/**`.
 - Edge Functions → Secrets: `WEB_APP_URL=https://<domínio>` (o PayPal devolve o cliente ao site).
+
+## GitHub Pages (agora)
+- Endereço: https://henriquest-dev.github.io/acorde-ja/
+- Publicado pelo workflow `.github/workflows/pages.yml` em cada push (build: `npm run build:pages`, base `/acorde-ja`).
+- Ativar uma vez: Settings → Pages → Source: **GitHub Actions**.
+- O GitHub Pages não envia cabeçalhos: o `sw.js` junta COOP/COEP e a primeira visita recarrega uma vez.
+- `404.html` = `index.html` (rotas diretas funcionam) e `.nojekyll` (para a pasta `_expo`).
+- Supabase: Site URL `https://henriquest-dev.github.io/acorde-ja`, Redirect URL `https://henriquest-dev.github.io/acorde-ja/**`,
+  Secret `WEB_APP_URL=https://henriquest-dev.github.io/acorde-ja`.

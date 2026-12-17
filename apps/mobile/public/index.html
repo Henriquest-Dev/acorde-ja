@@ -36,10 +36,15 @@
     <noscript>O offly precisa de JavaScript ligado.</noscript>
     <div id="root"></div>
     <script>
-      if ('serviceWorker' in navigator && location.protocol === 'https:') {
-        window.addEventListener('load', function () {
-          navigator.serviceWorker.register('/sw.js').catch(function () {});
-        });
+      // Regista o service worker. Sem os cabeçalhos COOP/COEP (ex.: GitHub Pages)
+      // a primeira visita recarrega uma vez, já com o service worker a juntá-los.
+      if ('serviceWorker' in navigator && window.isSecureContext) {
+        navigator.serviceWorker.register('/sw.js').then(function () {
+          if (window.crossOriginIsolated) return;
+          var k = 'offly.coi.reload';
+          try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch (e) { return; }
+          navigator.serviceWorker.ready.then(function () { location.reload(); });
+        }).catch(function () {});
       }
     </script>
   </body>
