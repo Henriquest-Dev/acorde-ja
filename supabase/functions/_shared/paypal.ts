@@ -23,11 +23,11 @@ export interface PlanSpec {
 
 /** Planos activos na conta PayPal do offly (criados em paypal.com/billing/plans). */
 export const PAYPAL_PLANS: PlanSpec[] = [
-  { planId: 'P-01H46333R3479363TNMAMXYQ', productId: 'offly_pro_monthly', price: '3.99', interval: 'MONTH', trialDays: 0 },
-  { planId: 'P-7PX88878M8529714NNMAMZUQ', productId: 'offly_pro_yearly', price: '24.99', interval: 'YEAR', trialDays: 7 },
+  { planId: 'P-01H46333R3479363TNMAMXYQ', productId: 'offly_pro_monthly', price: '3.99', interval: 'MONTH', trialDays: 7 },
+  { planId: 'P-2YV38103JM619730XNMR5BIA', productId: 'offly_pro_yearly', price: '24.99', interval: 'YEAR', trialDays: 7 },
   { planId: 'P-8YJ21466RL665652MNMAM2SQ', productId: 'offly_pro_ai_monthly', price: '6.99', interval: 'MONTH', trialDays: 0 },
-  { planId: 'P-0Y143158873528411NMAM3QY', productId: 'offly_pro_ai_yearly', price: '44.99', interval: 'YEAR', trialDays: 7 },
-  { planId: 'P-1LR23218WD9898613NMAM4HQ', productId: 'offly_family_yearly', price: '49.99', interval: 'YEAR', trialDays: 0 },
+  { planId: 'P-92C928505R549244ANMR5BII', productId: 'offly_pro_ai_yearly', price: '44.99', interval: 'YEAR', trialDays: 7 },
+  { planId: 'P-1L6911605W268403WNMR5BII', productId: 'offly_family_yearly', price: '49.99', interval: 'YEAR', trialDays: 0 },
 ];
 
 export const planByProduct = (p: string) => PAYPAL_PLANS.find((x) => x.productId === p) ?? null;
