@@ -25,6 +25,11 @@ import { ANDROID_APP_URL, webUrl } from "@/platform";
 import { useTheme } from "@/theme/ThemeProvider";
 import { radii, spacing } from "@/theme/tokens";
 
+/** Perfil servido pelo Supabase com o tipo que o Safari reconhece; o site é a reserva. */
+const PROFILE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL
+  ? `${process.env.EXPO_PUBLIC_SUPABASE_URL.replace(/\/+$/, "")}/functions/v1/protection-profile`
+  : webUrl("protecao/offly.mobileconfig");
+
 type Device = "iphone" | "android" | "computer";
 
 const DNS_HOST = "family-filter-dns.cleanbrowsing.org";
@@ -287,7 +292,7 @@ export function WebProtection() {
             <AppButton
               label="Instalar perfil"
               onPress={() =>
-                void Linking.openURL(webUrl("protecao/offly.mobileconfig"))
+                void Linking.openURL(PROFILE_URL)
               }
               style={{ marginTop: spacing.sm }}
               testID="protection-profile"
@@ -443,7 +448,7 @@ export function WebProtection() {
               label="Descarregar perfil"
               variant="secondary"
               onPress={() =>
-                void Linking.openURL(webUrl("protecao/offly.mobileconfig"))
+                void Linking.openURL(PROFILE_URL)
               }
               style={{ marginTop: spacing.sm }}
             />
