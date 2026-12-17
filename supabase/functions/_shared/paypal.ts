@@ -47,7 +47,7 @@ export interface PaypalSubscription {
   plan_id: string;
   custom_id?: string;
   start_time?: string;
-  subscriber?: { payer_id?: string };
+  subscriber?: { payer_id?: string; email_address?: string; name?: { given_name?: string; surname?: string } };
   billing_info?: {
     outstanding_balance?: { value?: string };
     cycle_executions?: { tenure_type: string; cycles_completed?: number }[];
