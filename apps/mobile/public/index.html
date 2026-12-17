@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+    <title>offly — Menos tela. Mais vida.</title>
+    <meta name="description" content="offly ajuda a usar o telemóvel com intenção: assistente Offy, foco, respiração, hábitos, desafios e família." />
+    <meta name="theme-color" content="#000000" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/icon-180.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <meta name="apple-mobile-web-app-title" content="offly" />
+    <meta property="og:title" content="offly — Menos tela. Mais vida." />
+    <meta property="og:description" content="Assistente, foco, respiração, hábitos e família para usar o telemóvel com intenção." />
+    <meta property="og:image" content="/icons/icon-512.png" />
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+        background: #000;
+      }
+      body {
+        overflow: hidden;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <noscript>O offly precisa de JavaScript ligado.</noscript>
+    <div id="root"></div>
+    <script>
+      if ('serviceWorker' in navigator && location.protocol === 'https:') {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('/sw.js').catch(function () {});
+        });
+      }
+    </script>
+  </body>
+</html>

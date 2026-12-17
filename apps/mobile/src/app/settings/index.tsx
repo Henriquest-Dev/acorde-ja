@@ -2,6 +2,7 @@ import Constants from 'expo-constants';
 import { router, type Href } from 'expo-router';
 import { View } from 'react-native';
 import { AppHeader, AppText, ListRow, Screen, type RowIcon } from '@/components';
+import { IS_WEB, NATIVE_ONLY_ROUTES } from '@/platform';
 import { spacing } from '@/theme/tokens';
 
 const ITEMS: { title: string; icon: RowIcon; href: Href }[] = [
@@ -23,18 +24,20 @@ const MORE: { title: string; icon: RowIcon; href: Href }[] = [
   { title: 'Ajuda e sobre', icon: { set: 'feather', name: 'help-circle' }, href: '/settings/help' },
 ];
 
+const webOk = (i: { href: Href }) => !IS_WEB || !NATIVE_ONLY_ROUTES.includes(String(i.href));
+
 /** Configurações — personalização e privacidade. */
 export default function Settings() {
   return (
     <Screen testID="settings">
       <AppHeader title="Configurações" back />
       <View style={{ gap: spacing.sm }}>
-        {ITEMS.map((i) => (
+        {ITEMS.filter(webOk).map((i) => (
           <ListRow key={i.title} icon={i.icon} title={i.title} chevron onPress={() => router.push(i.href)} />
         ))}
       </View>
       <View style={{ gap: spacing.sm, marginTop: spacing.xxl }}>
-        {MORE.map((i) => (
+        {MORE.filter(webOk).map((i) => (
           <ListRow key={i.title} icon={i.icon} title={i.title} chevron onPress={() => router.push(i.href)} />
         ))}
       </View>

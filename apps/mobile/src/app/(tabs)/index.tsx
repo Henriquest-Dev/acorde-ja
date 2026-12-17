@@ -19,6 +19,8 @@ import {
 import { LimitEditorSheet } from '@/features/limits/LimitEditorSheet';
 import { useActiveChallenges, useHabitsWeek, useLimits, useToday } from '@/hooks/queries';
 import type { AppLimit } from '@/repositories/limits';
+import { WebHome } from '@/features/web/WebHome';
+import { IS_WEB } from '@/platform';
 import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
 
@@ -30,6 +32,10 @@ const MAX_APPS = 4;
  * Gráficos, hábitos e relatórios vivem nos respetivos separadores.
  */
 export default function Dashboard() {
+  return IS_WEB ? <WebHome /> : <PhoneDashboard />;
+}
+
+function PhoneDashboard() {
   const { colors } = useTheme();
   const now = new Date();
   const today = useToday();
@@ -80,7 +86,14 @@ export default function Dashboard() {
             <AppText variant="small" tone="muted">
               {snap.measured ? `de ${formatHoursMinutes(snap.totals.limitMs)} permitidos hoje` : 'utilização de hoje'}
             </AppText>
-            {snap.measured ? <AppProgressBar progress={snap.totals.ratio} height={3} style={{ marginTop: spacing.lg }} accessibilityLabel="Tempo usado hoje" /> : null}
+            {snap.measured ? (
+              <AppProgressBar
+                progress={snap.totals.ratio}
+                height={3}
+                style={{ marginTop: spacing.lg }}
+                accessibilityLabel="Tempo usado hoje"
+              />
+            ) : null}
           </FadeInItem>
 
           {!snap.measured ? (
@@ -94,7 +107,13 @@ export default function Dashboard() {
                     : 'Conceda o acesso aos dados de utilização para ver o seu tempo real. Não mostramos valores estimados.'}
               </AppText>
               {snap.capabilities.platform === 'android' ? (
-                <AppButton label="Configurar" size="sm" variant="secondary" style={{ marginTop: spacing.md }} onPress={() => router.push('/settings/permissions')} />
+                <AppButton
+                  label="Configurar"
+                  size="sm"
+                  variant="secondary"
+                  style={{ marginTop: spacing.md }}
+                  onPress={() => router.push('/settings/permissions')}
+                />
               ) : null}
             </AppCard>
           ) : null}
@@ -160,6 +179,19 @@ export default function Dashboard() {
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'flex-start', marginTop: spacing.sm },
   hero: { marginTop: spacing.xxl },
-  sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: spacing.xxl, marginBottom: spacing.sm },
-  help: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: spacing.xxl, paddingVertical: spacing.sm },
+  sectionHead: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: spacing.xxl,
+    marginBottom: spacing.sm,
+  },
+  help: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: spacing.xxl,
+    paddingVertical: spacing.sm,
+  },
 });

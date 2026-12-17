@@ -15,11 +15,17 @@ import { applyShield } from '@/services/shield';
 import { syncRulesToNative } from '@/services/usage';
 import { usePrefs } from '@/stores/prefs';
 import { requirePlan } from '@/features/billing/access';
+import { WebProtection } from '@/features/web/WebProtection';
+import { IS_WEB } from '@/platform';
 import { useTheme } from '@/theme/ThemeProvider';
 import { spacing } from '@/theme/tokens';
 
 /** Proteção — apps com limite, sites bloqueados e modo restrito. Só o essencial. */
 export default function Protection() {
+  return IS_WEB ? <WebProtection /> : <PhoneProtection />;
+}
+
+function PhoneProtection() {
   const { colors } = useTheme();
   const { prefs, update } = usePrefs();
   const { data: schedules } = useSchedules();

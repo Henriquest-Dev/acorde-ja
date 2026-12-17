@@ -1,3 +1,5 @@
+import { Redirect } from 'expo-router';
+import { IS_WEB } from '@/platform';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -15,9 +17,12 @@ const ICONS: Record<PermissionKey, RowIcon> = {
   sites: { set: 'mci', name: 'web' },
 };
 
-
 /** ONB-04 — Permissões necessárias (estado real confirmado pelo sistema). */
 export default function Permissions() {
+  return IS_WEB ? <Redirect href="/onboarding/done" /> : <PermissionsPhone />;
+}
+
+function PermissionsPhone() {
   const { colors } = useTheme();
   const { data, isLoading, refetch } = usePermissionSummary();
   const [info, setInfo] = useState(false);
@@ -53,7 +58,11 @@ export default function Permissions() {
             </AppText>
           </Pressable>
           {pending.length > 0 ? (
-            <Pressable onPress={() => router.push('/onboarding/done')} accessibilityRole="button" style={{ alignSelf: 'center', padding: 4 }}>
+            <Pressable
+              onPress={() => router.push('/onboarding/done')}
+              accessibilityRole="button"
+              style={{ alignSelf: 'center', padding: 4 }}
+            >
               <AppText variant="caption" tone="muted">
                 Continuar sem conceder agora
               </AppText>

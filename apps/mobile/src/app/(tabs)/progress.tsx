@@ -1,3 +1,4 @@
+import { IS_WEB } from '@/platform';
 import {
   WEEK_INITIALS,
   addDays,
@@ -49,7 +50,12 @@ export default function Progress() {
   const isToday = dayKey(ref) === dayKey(new Date());
 
   const shift = (dir: -1 | 1) => {
-    const next = period === 'day' ? addDays(ref, dir) : period === 'week' ? addDays(ref, dir * 7) : new Date(ref.getFullYear(), ref.getMonth() + dir, 1);
+    const next =
+      period === 'day'
+        ? addDays(ref, dir)
+        : period === 'week'
+          ? addDays(ref, dir * 7)
+          : new Date(ref.getFullYear(), ref.getMonth() + dir, 1);
     if (next.getTime() > Date.now()) return;
     setRef(next);
   };
@@ -67,7 +73,12 @@ export default function Progress() {
   const list = data ? withOthers(data.report.byApp, data.tracked) : [];
   const hourlyBars =
     period === 'day' && isToday && hourly.data
-      ? hourly.data.map((ms, h) => ({ key: String(h), label: h % 6 === 0 ? `${h}h` : '', value: ms, valueLabel: `${h}h–${h + 1}h · ${formatDuration(ms)}` }))
+      ? hourly.data.map((ms, h) => ({
+          key: String(h),
+          label: h % 6 === 0 ? `${h}h` : '',
+          value: ms,
+          valueLabel: `${h}h–${h + 1}h · ${formatDuration(ms)}`,
+        }))
       : null;
   const bars =
     hourlyBars ??
@@ -75,7 +86,8 @@ export default function Progress() {
       const date = parseDayKey(d.day);
       const label = chartPeriod === 'week' ? WEEK_INITIALS[i]! : date.getDate() % 5 === 1 ? String(date.getDate()) : '';
       return { key: d.day, label, value: d.totalMs, valueLabel: formatDuration(d.totalMs) };
-    }) ?? [];
+    }) ??
+    [];
 
   const doExport = async (kind: 'csv' | 'pdf') => {
     try {
@@ -133,8 +145,8 @@ export default function Progress() {
           icon="bar-chart-2"
           title="Sem dados neste período"
           message="Os relatórios usam apenas a utilização real medida pelo sistema. Conceda o acesso aos dados de utilização para começar."
-          actionLabel="Verificar permissões"
-          onAction={() => router.push('/settings/permissions')}
+          actionLabel={IS_WEB ? undefined : 'Verificar permissões'}
+          onAction={IS_WEB ? undefined : () => router.push('/settings/permissions')}
         />
       ) : (
         <>
@@ -192,12 +204,14 @@ export default function Progress() {
         <ListRow icon={{ set: 'feather', name: 'check-square' }} title="Os seus hábitos" chevron onPress={() => router.push('/habits')} />
         <ListRow icon={{ set: 'feather', name: 'users' }} title="Família" chevron onPress={() => router.push('/family')} />
       </View>
-      <AppCard style={{ marginTop: spacing.lg }}>
-        <AppText variant="caption" tone="muted">
-          A frequência de abertura e o tempo por aplicação vêm do Android (UsageStatsManager). No iOS, os relatórios detalhados só podem
-          ser vistos no Tempo de Ecrã do sistema.
-        </AppText>
-      </AppCard>
+      {IS_WEB ? null : (
+        <AppCard style={{ marginTop: spacing.lg }}>
+          <AppText variant="caption" tone="muted">
+            A frequência de abertura e o tempo por aplicação vêm do Android (UsageStatsManager). No iOS, os relatórios detalhados só podem
+            ser vistos no Tempo de Ecrã do sistema.
+          </AppText>
+        </AppCard>
+      )}
     </Screen>
   );
 }
@@ -216,7 +230,13 @@ function Metric({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
-  nav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.xl, paddingHorizontal: spacing.xs },
+  nav: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: spacing.xl,
+    paddingHorizontal: spacing.xs,
+  },
   appRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 34 },
   others: { width: 20, height: 20, borderRadius: 5, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   metrics: { flexDirection: 'row', marginTop: spacing.xl },

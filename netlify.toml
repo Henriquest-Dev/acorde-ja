@@ -1,0 +1,13 @@
+# Site offly no Netlify (alternativa ao Cloudflare Pages). Ver docs/web.md.
+[build]
+  command = "npm run build:web"
+  publish = "apps/mobile/dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Todas as páginas do app são servidas pelo index.html (app de uma só página).
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

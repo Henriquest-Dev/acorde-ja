@@ -1,11 +1,13 @@
 import { Feather } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppButton, AppHeader, AppText, FadeInItem, PressableScale, Screen, SectionTitle, SegmentedControl, toast } from '@/components';
 import {
   BillingError,
   BillingNotConfiguredError,
+  confirmWebReturn,
   FamilyMemberError,
   SignInRequiredError,
   fetchEntitlements,
@@ -16,6 +18,7 @@ import {
 } from '@/features/billing/billing';
 import { COMPARISON, PLANS, formatUsd, yearlySavings, type BillingPeriod, type Plan, type PlanPrice } from '@/features/billing/plans';
 import { refreshPlan } from '@/features/billing/access';
+import { IS_WEB } from '@/platform';
 import { useTheme } from '@/theme/ThemeProvider';
 import { radii, spacing } from '@/theme/tokens';
 
@@ -33,6 +36,30 @@ export default function Billing() {
     queryKey: ['plan-info'],
     queryFn: fetchPlanInfo,
   });
+  // Site: regresso do PayPal (/settings/billing?paypal=ok&subscription_id=I-...).
+  const params = useLocalSearchParams<{ paypal?: string; subscription_id?: string }>();
+  const handled = useRef(false);
+  useEffect(() => {
+    if (!IS_WEB || handled.current || !params.paypal) return;
+    handled.current = true;
+    router.setParams({ paypal: undefined, subscription_id: undefined, token: undefined, ba_token: undefined } as never);
+    if (params.paypal !== 'ok') {
+      toast('Pagamento cancelado. Nada foi cobrado.');
+      return;
+    }
+    toast('A confirmar o pagamento com o PayPal…');
+    void confirmWebReturn(params.subscription_id ?? null)
+      .then((st) => {
+        void ent.refetch();
+        void refreshPlan();
+        toast(
+          st.entitlements.length
+            ? 'Plano activo. Obrigado!'
+            : 'Ainda não recebemos a confirmação do PayPal. Toca em «Restaurar compras» daqui a um minuto.',
+        );
+      })
+      .finally(() => setBusy(false));
+  }, [params.paypal, params.subscription_id, ent]);
   const member = planInfo.data?.familyMember === true;
   const current = ent.data?.entitlements ?? [];
   const currentName = current.includes('family')

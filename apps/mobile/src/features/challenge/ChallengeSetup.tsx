@@ -1,3 +1,4 @@
+import { IS_WEB } from '@/platform';
 import { requirePlan } from '@/features/billing/access';
 import { CHALLENGE_PRESETS, MAX_CHALLENGE_DAYS, MIN_CHALLENGE_DAYS, addDays, formatDayMonth, type ChallengeGoal } from '@acorde/core';
 import { Feather } from '@expo/vector-icons';
@@ -105,10 +106,11 @@ export function ChallengeSetup({
           <View style={{ flexDirection: 'row', gap: spacing.md }}>
             <Feather name="lock" size={18} color={colors.text} style={{ marginTop: 2 }} />
             <View style={{ flex: 1, gap: 4 }}>
-              <AppText variant="bodyStrong">A protecção fica trancada</AppText>
+              <AppText variant="bodyStrong">{IS_WEB ? 'Um dia de cada vez' : 'A protecção fica trancada'}</AppText>
               <AppText variant="small" tone="muted">
-                Até {formatDayMonth(end)} não poderá desligar o bloqueio de sites no offly. Se desligar a VPN nas definições do sistema, o
-                offly volta a ligá-la. Todos os dias em que se mantiver firme ganha uma recompensa.
+                {IS_WEB
+                  ? `Até ${formatDayMonth(end)}, marca cada dia em que te mantiveste firme. No app Android, o bloqueio de sites também fica trancado.`
+                  : `Até ${formatDayMonth(end)} não poderá desligar o bloqueio de sites no offly. Se desligar a VPN nas definições do sistema, o offly volta a ligá-la. Todos os dias em que se mantiver firme ganha uma recompensa.`}
               </AppText>
             </View>
           </View>

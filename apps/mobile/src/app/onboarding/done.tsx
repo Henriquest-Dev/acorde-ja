@@ -1,3 +1,4 @@
+import { IS_WEB } from '@/platform';
 import { GOALS } from '@acorde/core';
 import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -44,9 +45,11 @@ export default function Done() {
           Está tudo pronto!
         </AppText>
         <AppText variant="body" tone="secondary" align="center" style={{ marginTop: spacing.md, maxWidth: 260 }}>
-          {allGranted
-            ? 'O offly já está a proteger o seu tempo. Vamos nessa!'
-            : 'O offly está configurado. Algumas protecções precisam de permissões — pode activá-las quando quiser.'}
+          {IS_WEB
+            ? 'Bem-vindo ao offly. O Offy, o foco, a respiração, os hábitos e a família já estão prontos.'
+            : allGranted
+              ? 'O offly já está a proteger o seu tempo. Vamos nessa!'
+              : 'O offly está configurado. Algumas protecções precisam de permissões — pode activá-las quando quiser.'}
         </AppText>
       </View>
 
@@ -57,24 +60,28 @@ export default function Done() {
         <AppText variant="small" tone="secondary">
           {goals.length ? goals.map((g) => g.label).join(' · ') : 'Nenhum seleccionado'}
         </AppText>
-        <AppText variant="overline" tone="muted" style={{ marginTop: spacing.md }}>
-          LIMITES
-        </AppText>
-        <AppText variant="small" tone="secondary">
-          {active.length ? active.map((l) => `${l.name} ${l.limitMinutes} min`).join(' · ') : 'Sem limites activos'}
-        </AppText>
-        <AppText variant="overline" tone="muted" style={{ marginTop: spacing.md }}>
-          PERMISSÕES
-        </AppText>
-        {perms?.items.map((i) => (
-          <View key={i.key} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: 4 }}>
-            <PermissionStatusIcon state={i.state} />
-            <AppText variant="small" tone="secondary" style={{ flex: 1 }}>
-              {i.title}
-              {i.state === 'unsupported' ? ' — indisponível neste dispositivo' : i.state !== 'granted' ? ' — pendente' : ''}
+        {IS_WEB ? null : (
+          <>
+            <AppText variant="overline" tone="muted" style={{ marginTop: spacing.md }}>
+              LIMITES
             </AppText>
-          </View>
-        ))}
+            <AppText variant="small" tone="secondary">
+              {active.length ? active.map((l) => `${l.name} ${l.limitMinutes} min`).join(' · ') : 'Sem limites activos'}
+            </AppText>
+            <AppText variant="overline" tone="muted" style={{ marginTop: spacing.md }}>
+              PERMISSÕES
+            </AppText>
+            {perms?.items.map((i) => (
+              <View key={i.key} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: 4 }}>
+                <PermissionStatusIcon state={i.state} />
+                <AppText variant="small" tone="secondary" style={{ flex: 1 }}>
+                  {i.title}
+                  {i.state === 'unsupported' ? ' — indisponível neste dispositivo' : i.state !== 'granted' ? ' — pendente' : ''}
+                </AppText>
+              </View>
+            ))}
+          </>
+        )}
       </View>
     </Screen>
   );

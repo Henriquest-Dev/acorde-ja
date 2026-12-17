@@ -25,6 +25,7 @@ import { configureNotifications } from '@/services/notifications';
 import { enforceChallengeLock } from '@/services/challenge';
 import { refreshFamilyLink } from '@/services/family';
 import { refreshPlan } from '@/features/billing/access';
+import { IS_WEB } from '@/platform';
 import { pullProfile } from '@/services/profile';
 import { getSupabase, isBackendConfigured } from '@/services/supabase';
 import { flushSync } from '@/services/sync';
@@ -215,7 +216,7 @@ function Shell({
   }
   if (!ready) return <View style={{ flex: 1, backgroundColor: colors.background }} />;
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
+    <View style={[{ flex: 1, backgroundColor: colors.background }, IS_WEB && { width: '100%', maxWidth: 560, alignSelf: 'center' }]}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background }, animation: 'fade' }}>
         <Stack.Protected guard={!onboardingDone && !needsLogin}>

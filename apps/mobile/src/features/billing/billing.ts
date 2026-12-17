@@ -12,6 +12,7 @@
  */
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
+import { IS_WEB } from '@/platform';
 import { getSupabase, isBackendConfigured } from '@/services/supabase';
 import type { PlanId, PlanPrice } from './plans';
 
@@ -123,7 +124,14 @@ export async function purchase(_planId: PlanId, price: PlanPrice): Promise<Entit
   const { approveUrl, subscriptionId } = await callCheckout<{ approveUrl: string; subscriptionId: string }>({
     action: 'subscribe',
     productId: price.productId,
+    platform: IS_WEB ? 'web' : 'app',
   });
+  if (IS_WEB) {
+    // No site, o PayPal abre nesta mesma janela e volta a /settings/billing?paypal=ok.
+    rememberPending(subscriptionId);
+    window.location.assign(approveUrl);
+    return new Promise<EntitlementState>(() => undefined);
+  }
   await WebBrowser.openAuthSessionAsync(approveUrl, Linking.createURL('settings/billing'));
   // A activação no PayPal pode demorar uns segundos: tenta confirmar algumas vezes.
   for (let i = 0; i < 4; i++) {
@@ -134,6 +142,47 @@ export async function purchase(_planId: PlanId, price: PlanPrice): Promise<Entit
     }
     const state = await fetchEntitlements();
     if (state.entitlements.length) return state;
+    await sleep(2500);
+  }
+  return fetchEntitlements();
+}
+
+const PENDING_KEY = 'offly.paypal.pending';
+
+function rememberPending(id: string) {
+  try {
+    window.localStorage.setItem(PENDING_KEY, id);
+  } catch {
+    /* sem armazenamento: o regresso do PayPal traz o id no endereço */
+  }
+}
+
+function takePending(): string | null {
+  try {
+    const v = window.localStorage.getItem(PENDING_KEY);
+    window.localStorage.removeItem(PENDING_KEY);
+    return v;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Site: no regresso do PayPal, pede ao servidor para confirmar a subscrição.
+ * O servidor só aceita subscrições criadas por esta conta e relê tudo no PayPal.
+ */
+export async function confirmWebReturn(subscriptionIdFromUrl: string | null): Promise<EntitlementState> {
+  const ids = [...new Set([subscriptionIdFromUrl, takePending()].filter((x): x is string => !!x && /^I-[A-Z0-9]{6,40}$/.test(x)))];
+  for (let i = 0; i < 4; i++) {
+    for (const id of ids) {
+      try {
+        await callCheckout({ action: 'confirm', subscriptionId: id });
+      } catch {
+        /* tenta de novo */
+      }
+    }
+    const state = await fetchEntitlements();
+    if (state.entitlements.length || !ids.length) return state;
     await sleep(2500);
   }
   return fetchEntitlements();

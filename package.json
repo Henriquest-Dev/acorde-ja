@@ -12,7 +12,8 @@
     "test": "npm run test --workspaces --if-present && npm run test:functions",
     "test:db": "bash scripts/test-db.sh",
     "mobile": "npm run start -w @acorde/mobile",
-    "test:functions": "vitest run --root tests"
+    "test:functions": "vitest run --root tests",
+    "build:web": "npm run build:web -w @acorde/mobile"
   },
   "engines": {
     "node": ">=20"
