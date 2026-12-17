@@ -10,11 +10,15 @@
  * 4. Renovações, cancelamentos e reembolsos chegam por `paypal-webhook`.
  * 5. O app lê o plano activo com `my_entitlements()`.
  */
+
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { IS_WEB } from '@/platform';
 import { getSupabase, isBackendConfigured } from '@/services/supabase';
 import type { PlanId, PlanPrice } from './plans';
+
+/** Endereço da função `paypal-checkout` no Supabase (o painel deu-lhe o endereço `smart-task`). */
+const CHECKOUT_FUNCTION = process.env.EXPO_PUBLIC_CHECKOUT_FUNCTION || 'smart-task';
 
 /** Gerir ou cancelar a subscrição: pagamentos automáticos da conta PayPal. */
 const portalUrl = process.env.EXPO_PUBLIC_BILLING_PORTAL_URL ?? 'https://www.paypal.com/myaccount/autopay/';
@@ -95,7 +99,7 @@ const BILLING_MESSAGES: Record<string, string> = {
 async function callCheckout<T>(body: Record<string, unknown>): Promise<T> {
   const sb = getSupabase();
   if (!sb) throw new BillingNotConfiguredError();
-  const { data, error } = await sb.functions.invoke<T>('paypal-checkout', { body });
+  const { data, error } = await sb.functions.invoke<T>(CHECKOUT_FUNCTION, { body });
   if (error || !data) {
     let code = 'internal';
     try {
