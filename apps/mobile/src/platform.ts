@@ -5,7 +5,7 @@ export const IS_WEB = Platform.OS === 'web';
 
 /** Onde descarregar o app Android (bloqueio de apps e sites). Configurável no site. */
 export const ANDROID_APP_URL =
-  process.env.EXPO_PUBLIC_ANDROID_APP_URL || 'https://github.com/henriquest-dev/acorde-ja/raw/ccr-f6e1192c-17op39/release/offly-0.3.0.apk';
+  process.env.EXPO_PUBLIC_ANDROID_APP_URL || 'https://github.com/henriquest-dev/acorde-ja/raw/ccr-f6e1192c-17op39/release/offly-0.3.1.apk';
 
 /** Rotas que só fazem sentido no telemóvel (medir e bloquear apps, launcher, permissões). */
 export const NATIVE_ONLY_ROUTES = [
