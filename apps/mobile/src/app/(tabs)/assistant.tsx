@@ -6,7 +6,7 @@ import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, Share, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppText, LeafBackdrop, MOOD_LABEL, Offy, moodFromText, type OffyMood } from '@/components';
+import { AppText, LeafBackdrop, MOOD_LABEL, Offy, moodFromText, useKeyboardVisible, useTabBarSpace, type OffyMood } from '@/components';
 import { speak } from '@/services/coach';
 import { familyInviteForChat, wantsFamilyInvite } from '@/services/family';
 import { useToday } from '@/hooks/queries';
@@ -44,6 +44,8 @@ const OFFLINE_TEXT: Record<AssistantUnavailableError['reason'], string> = {
 export default function Assistant() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const tabSpace = useTabBarSpace();
+  const keyboardOpen = useKeyboardVisible();
   const qc = useQueryClient();
   const { prefs } = usePrefs();
   const { session } = useSession();
@@ -288,7 +290,7 @@ export default function Assistant() {
         </AppText>
       ) : null}
 
-      <View style={[styles.inputRow, { paddingBottom: spacing.md }]}>
+      <View style={[styles.inputRow, { paddingBottom: keyboardOpen ? spacing.md : tabSpace }]}>
         <TextInput
           value={text}
           onChangeText={setText}

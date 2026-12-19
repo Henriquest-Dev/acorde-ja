@@ -8,8 +8,8 @@ export const palette = {
   black: '#000000',
   black2: '#0A0A0A',
   surface: '#111111',
-  card: '#171717',
-  elevated: '#222222',
+  card: '#1C1C1E',
+  elevated: '#2C2C2E',
   border: '#303030',
   gray: '#888888',
   grayLight: '#CCCCCC',
@@ -42,31 +42,31 @@ export const darkColors: ThemeColors = {
   surface: palette.surface,
   card: palette.card,
   elevated: palette.elevated,
-  border: '#262626',
-  borderStrong: palette.border,
+  border: 'rgba(255,255,255,0.08)',
+  borderStrong: 'rgba(255,255,255,0.16)',
   text: palette.white,
   textSecondary: palette.grayLight,
-  textMuted: palette.gray,
+  textMuted: '#8E8E93',
   accent: palette.white,
   onAccent: palette.black,
-  track: '#2A2A2A',
+  track: '#2C2C2E',
   overlay: 'rgba(0,0,0,0.72)',
 };
 
 export const lightColors: ThemeColors = {
-  background: palette.lightBg,
+  background: '#F2F2F7',
   backgroundAlt: palette.white,
   surface: palette.white,
   card: palette.white,
   elevated: '#EDEDED',
-  border: '#E3E3E3',
-  borderStrong: palette.grayLight,
+  border: 'rgba(0,0,0,0.06)',
+  borderStrong: 'rgba(0,0,0,0.14)',
   text: palette.black,
   textSecondary: '#333333',
-  textMuted: '#6E6E6E',
+  textMuted: '#6C6C70',
   accent: palette.black,
   onAccent: palette.white,
-  track: '#E2E2E2',
+  track: '#E5E5EA',
   overlay: 'rgba(0,0,0,0.45)',
 };
 
@@ -92,7 +92,23 @@ export const typography = {
 export type TypographyVariant = keyof typeof typography;
 
 export const spacing = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32, huge: 48 } as const;
-export const radii = { sm: 8, md: 12, lg: 16, xl: 20, pill: 999 } as const;
+export const radii = { sm: 10, md: 14, lg: 20, xl: 28, pill: 999 } as const;
+
+/**
+ * Molas ao estilo do iPhone: tudo o que se mexe tem inércia e assenta suavemente.
+ * snappy: toques e selecções; smooth: deslocações maiores; bouncy: confirmações.
+ */
+export const springs = {
+  snappy: { damping: 20, stiffness: 380, mass: 0.8 },
+  smooth: { damping: 26, stiffness: 220, mass: 1 },
+  bouncy: { damping: 12, stiffness: 260, mass: 0.9 },
+} as const;
+
+/** Vidro: camada translúcida por cima do desfoque, com um fio de luz no contorno. */
+export const glass = {
+  dark: { fill: 'rgba(28,28,30,0.62)', fallback: 'rgba(28,28,30,0.94)', stroke: 'rgba(255,255,255,0.14)', tint: 'systemChromeMaterialDark' },
+  light: { fill: 'rgba(255,255,255,0.62)', fallback: 'rgba(250,250,252,0.95)', stroke: 'rgba(255,255,255,0.7)', tint: 'systemChromeMaterialLight' },
+} as const;
 
 export const layout = {
   screenPadding: 20,

@@ -14,3 +14,4 @@ export * from './brand';
 export * from './domain';
 export * from './motion';
 export * from './offy';
+export * from './glass';

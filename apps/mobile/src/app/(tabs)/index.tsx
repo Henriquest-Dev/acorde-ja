@@ -63,7 +63,7 @@ function PhoneDashboard() {
           <AppText variant="caption" tone="muted">
             {formatShortDate(now)}
           </AppText>
-          <AppText variant="h2" style={{ fontSize: 22 }} accessibilityRole="header">
+          <AppText variant="h1" style={{ fontSize: 32, lineHeight: 38, letterSpacing: -0.6 }} accessibilityRole="header">
             {greeting(now)}
           </AppText>
         </View>
@@ -129,9 +129,9 @@ function PhoneDashboard() {
             </Pressable>
           </View>
           <View style={{ gap: spacing.xs }}>
-            {apps.slice(0, MAX_APPS).map((a) => (
+            {apps.slice(0, MAX_APPS).map((a, i) => (
+              <FadeInItem key={a.appId} index={i + 1}>
               <AppUsageCard
-                key={a.appId}
                 appId={a.appId}
                 name={a.name}
                 usedMin={snap.measured ? Math.floor(a.usedMs / MINUTE) : null}
@@ -139,6 +139,7 @@ function PhoneDashboard() {
                 state={a.state}
                 onPress={() => openApp(a.appId, a.state)}
               />
+              </FadeInItem>
             ))}
           </View>
         </>
@@ -146,6 +147,7 @@ function PhoneDashboard() {
 
       <View style={{ marginTop: spacing.xxl, gap: spacing.sm }}>
         {challenge ? (
+          <FadeInItem index={MAX_APPS + 1}>
           <ListRow
             icon={{ set: 'feather', name: 'award' }}
             title={challenge.label}
@@ -154,7 +156,9 @@ function PhoneDashboard() {
             onPress={() => router.push('/challenge')}
             testID="challenge-card"
           />
+          </FadeInItem>
         ) : null}
+        <FadeInItem index={MAX_APPS + 2}>
         <ListRow
           icon={{ set: 'feather', name: 'check-square' }}
           title="Hábitos"
@@ -162,6 +166,7 @@ function PhoneDashboard() {
           chevron
           onPress={() => router.push('/habits')}
         />
+        </FadeInItem>
       </View>
 
       <Pressable onPress={() => router.push('/help-now')} accessibilityRole="button" style={styles.help} hitSlop={8}>

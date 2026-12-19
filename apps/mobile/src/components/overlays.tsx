@@ -2,13 +2,45 @@
 import { Feather } from '@expo/vector-icons';
 import { useEffect, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown, useReducedMotion } from 'react-native-reanimated';
+import { BlurView } from 'expo-blur';
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import Animated, {
+  FadeIn,
+  FadeOut,
+  SlideInDown,
+  SlideInUp,
+  SlideOutDown,
+  SlideOutUp,
+  ZoomIn,
+  ZoomOut,
+  runOnJS,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { create } from 'zustand';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radii, spacing } from '@/theme/tokens';
+import { radii, springs, spacing } from '@/theme/tokens';
+import { Glass } from './glass';
+import { IS_WEB } from '@/platform';
 import { AppText } from './AppText';
+
+/** Fundo das janelas: escurece e desfoca o que está por trás (no Android só escurece). */
+function Backdrop({ onPress }: { onPress?: () => void }) {
+  const { colors, scheme } = useTheme();
+  return (
+    <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(180)} style={StyleSheet.absoluteFill}>
+      {Platform.OS !== 'android' ? <BlurView intensity={24} tint={scheme} style={StyleSheet.absoluteFill} /> : null}
+      <Pressable
+        style={[StyleSheet.absoluteFill, { backgroundColor: Platform.OS === 'android' ? colors.overlay : 'rgba(0,0,0,0.38)' }]}
+        onPress={onPress}
+        accessibilityLabel="Fechar"
+      />
+    </Animated.View>
+  );
+}
 
 export function AppModal({
   visible,
@@ -26,23 +58,25 @@ export function AppModal({
   const { colors } = useTheme();
   const reduce = useReducedMotion();
   return (
-    <Modal visible={visible} transparent animationType={reduce ? 'none' : 'fade'} onRequestClose={dismissible ? onClose : () => undefined}>
+    <Modal visible={visible} transparent animationType="none" onRequestClose={dismissible ? onClose : () => undefined}>
       {/* No Android, o Modal é outra janela: sem isto os gestos (ex.: a barra do tempo) não funcionam. */}
       <GestureHandlerRootView style={{ flex: 1 }}>
-        <Pressable
-          style={[styles.backdrop, { backgroundColor: colors.overlay }]}
-          onPress={dismissible ? onClose : undefined}
-          accessibilityLabel="Fechar"
-        >
-          <Pressable style={[styles.modal, { backgroundColor: colors.surface, borderColor: colors.border }]} onPress={() => undefined}>
+        <Backdrop onPress={dismissible ? onClose : undefined} />
+        <View style={styles.backdrop} pointerEvents="box-none">
+          {/* A janela cresce com uma mola a partir do centro, como os alertas do iPhone. */}
+          <Animated.View
+            entering={reduce ? FadeIn : IS_WEB ? ZoomIn.duration(220) : ZoomIn.springify().damping(springs.snappy.damping).stiffness(springs.snappy.stiffness).withInitialValues({ transform: [{ scale: 0.9 }] })}
+            exiting={reduce ? FadeOut : ZoomOut.duration(160)}
+            style={[styles.modal, { backgroundColor: colors.surface, borderColor: colors.border }]}
+          >
             {title ? (
               <AppText variant="h3" style={{ marginBottom: spacing.md }} accessibilityRole="header">
                 {title}
               </AppText>
             ) : null}
             {children}
-          </Pressable>
-        </Pressable>
+          </Animated.View>
+        </View>
       </GestureHandlerRootView>
     </Modal>
   );
@@ -59,26 +93,40 @@ export function AppBottomSheet({
   title?: string;
   children: ReactNode;
 }) {
+  if (!visible) return null;
+  return <SheetBody onClose={onClose} title={title}>{children}</SheetBody>;
+}
+
+/** Folha que sobe com mola e fecha ao arrastar para baixo, como no iPhone. */
+function SheetBody({ onClose, title, children }: { onClose: () => void; title?: string; children: ReactNode }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const reduce = useReducedMotion();
-  if (!visible) return null;
+  const drag = useSharedValue(0);
+  const pan = Gesture.Pan()
+    .activeOffsetY(8)
+    .failOffsetX([-20, 20])
+    .onUpdate((e) => {
+      // Para cima resiste (efeito elástico); para baixo segue o dedo.
+      drag.value = e.translationY > 0 ? e.translationY : e.translationY / 6;
+    })
+    .onEnd((e) => {
+      if (e.translationY > 120 || e.velocityY > 900) runOnJS(onClose)();
+      else drag.value = withSpring(0, springs.snappy);
+    });
+  const dragStyle = useAnimatedStyle(() => ({ transform: [{ translateY: drag.value }] }));
   return (
     <Modal visible transparent animationType="none" onRequestClose={onClose}>
       <GestureHandlerRootView style={{ flex: 1 }}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-          <Animated.View
-            entering={reduce ? undefined : FadeIn}
-            exiting={reduce ? undefined : FadeOut}
-            style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay }]}
-          >
-            <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Fechar" />
-          </Animated.View>
+          <Backdrop onPress={onClose} />
           <View style={{ flex: 1 }} pointerEvents="box-none" />
+          <GestureDetector gesture={pan}>
           <Animated.View
-            entering={reduce ? undefined : SlideInDown.duration(260)}
+            entering={reduce ? undefined : IS_WEB ? SlideInDown.duration(300) : SlideInDown.springify().damping(springs.smooth.damping).stiffness(springs.smooth.stiffness)}
             exiting={reduce ? undefined : SlideOutDown.duration(200)}
             style={[
+              dragStyle,
               styles.sheet,
               {
                 backgroundColor: colors.surface,
@@ -100,6 +148,7 @@ export function AppBottomSheet({
             ) : null}
             {children}
           </Animated.View>
+          </GestureDetector>
         </KeyboardAvoidingView>
       </GestureHandlerRootView>
     </Modal>
@@ -132,21 +181,17 @@ export function AppToastHost() {
     return () => clearTimeout(t);
   }, [message, hide]);
   if (!message) return null;
+  const error = kind === 'error';
+  // Aviso em cápsula que desce do topo com mola, ao jeito da Dynamic Island.
   return (
     <Animated.View
-      entering={FadeIn}
-      exiting={FadeOut}
+      entering={SlideInUp.springify().damping(springs.snappy.damping).stiffness(springs.snappy.stiffness)}
+      exiting={SlideOutUp.duration(220)}
       accessibilityLiveRegion="polite"
       accessibilityRole="alert"
-      style={[
-        styles.toast,
-        {
-          top: insets.top + 8,
-          backgroundColor: kind === 'error' ? colors.text : colors.elevated,
-          borderColor: colors.borderStrong,
-        },
-      ]}
+      style={[styles.toastWrap, { top: insets.top + 8 }]}
     >
+    <Glass style={[styles.toast, error && { backgroundColor: colors.text }]} stroke={!error}>
       <Feather
         name={kind === 'error' ? 'alert-circle' : 'check-circle'}
         size={18}
@@ -161,6 +206,7 @@ export function AppToastHost() {
       >
         {message}
       </AppText>
+    </Glass>
     </Animated.View>
   );
 }
@@ -200,16 +246,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: spacing.lg,
   },
+  toastWrap: { position: 'absolute', left: 16, right: 16, alignItems: 'center', zIndex: 1000 },
   toast: {
-    position: 'absolute',
-    left: 16,
-    right: 16,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    padding: 14,
-    borderRadius: radii.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    zIndex: 1000,
+    paddingVertical: 12,
+    paddingHorizontal: 18,
+    borderRadius: radii.pill,
+    maxWidth: 520,
   },
 });

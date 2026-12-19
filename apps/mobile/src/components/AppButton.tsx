@@ -72,9 +72,9 @@ export function AppButton({
 }
 
 const styles = StyleSheet.create({
-  base: { borderRadius: radii.lg, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  base: { borderRadius: radii.pill, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   md: { minHeight: 52, paddingHorizontal: 20 },
-  sm: { minHeight: 40, paddingHorizontal: 14, borderRadius: radii.md },
+  sm: { minHeight: 40, paddingHorizontal: 16 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, alignSelf: 'stretch' },
   trailing: { position: 'absolute', right: 0 },
 });

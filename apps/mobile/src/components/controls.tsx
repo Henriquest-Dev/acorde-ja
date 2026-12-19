@@ -4,13 +4,14 @@ import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { ZoomIn, ZoomOut, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { ZoomIn, ZoomOut, interpolateColor, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useTheme } from '@/theme/ThemeProvider';
-import { radii, spacing } from '@/theme/tokens';
+import { radii, springs, spacing } from '@/theme/tokens';
 import { AppText } from './AppText';
 
 const tick = () => void Haptics.selectionAsync().catch(() => undefined);
 
+/** Interruptor do iPhone: o botão desliza com mola e estica enquanto o dedo está em cima. */
 export function AppSwitch({
   value,
   onValueChange,
@@ -27,10 +28,20 @@ export function AppSwitch({
   const { colors } = useTheme();
   const reduce = useReducedMotion();
   const x = useSharedValue(value ? 1 : 0);
+  const press = useSharedValue(0);
   useEffect(() => {
-    x.value = reduce ? (value ? 1 : 0) : withTiming(value ? 1 : 0, { duration: 180 });
+    x.value = reduce ? (value ? 1 : 0) : withSpring(value ? 1 : 0, springs.snappy);
   }, [value, reduce, x]);
-  const knob = useAnimatedStyle(() => ({ transform: [{ translateX: x.value * 20 }] }));
+  const knob = useAnimatedStyle(() => {
+    const w = SW_KNOB + press.value * 6;
+    return { width: w, transform: [{ translateX: x.value * (SW_W - 4 - w) }] };
+  });
+  const track = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(x.value, [0, 1], [colors.track, colors.accent]),
+  }));
+  const knobColor = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(x.value, [0, 1], ['#FFFFFF', colors.onAccent]),
+  }));
   return (
     <Pressable
       testID={testID}
@@ -39,19 +50,27 @@ export function AppSwitch({
       accessibilityState={{ checked: value, disabled }}
       disabled={disabled}
       hitSlop={8}
+      onPressIn={() => {
+        if (!reduce) press.value = withSpring(1, springs.snappy);
+      }}
+      onPressOut={() => {
+        press.value = withSpring(0, springs.snappy);
+      }}
       onPress={() => {
         tick();
         onValueChange(!value);
       }}
-      style={[
-        styles.switchTrack,
-        { backgroundColor: value ? colors.textMuted : colors.track, borderColor: colors.borderStrong, opacity: disabled ? 0.4 : 1 },
-      ]}
+      style={{ opacity: disabled ? 0.4 : 1 }}
     >
-      <Animated.View style={[styles.switchKnob, { backgroundColor: value ? colors.accent : colors.textMuted }, knob]} />
+      <Animated.View style={[styles.switchTrack, track]}>
+        <Animated.View style={[styles.switchKnob, knob, knobColor]} />
+      </Animated.View>
     </Pressable>
   );
 }
+
+const SW_W = 51;
+const SW_KNOB = 27;
 
 export function AppCheckbox({
   checked,
@@ -191,6 +210,7 @@ export function AppSlider({
   );
 }
 
+/** Seletor segmentado do iPhone: a peça escolhida desliza com mola entre as opções. */
 export function SegmentedControl<T extends string>({
   options,
   value,
@@ -203,8 +223,24 @@ export function SegmentedControl<T extends string>({
   testID?: string;
 }) {
   const { colors } = useTheme();
+  const reduce = useReducedMotion();
+  const [width, setWidth] = useState(0);
+  const itemW = width ? (width - 6) / options.length : 0;
+  const index = Math.max(0, options.findIndex((o) => o.value === value));
+  const x = useSharedValue(0);
+  useEffect(() => {
+    if (!itemW) return;
+    x.value = reduce ? index * itemW : withSpring(index * itemW, springs.snappy);
+  }, [index, itemW, reduce, x]);
+  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
   return (
-    <View testID={testID} accessibilityRole="tablist" style={[styles.segment, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    <View
+      testID={testID}
+      accessibilityRole="tablist"
+      onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
+      style={[styles.segment, { backgroundColor: colors.track }]}
+    >
+      {itemW ? <Animated.View pointerEvents="none" style={[styles.segmentThumb, { width: itemW, backgroundColor: colors.accent }, thumb]} /> : null}
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -217,7 +253,7 @@ export function SegmentedControl<T extends string>({
               tick();
               onChange(o.value);
             }}
-            style={[styles.segmentItem, active && { backgroundColor: colors.accent }]}
+            style={styles.segmentItem}
           >
             <AppText variant="small" weight={active ? 'semibold' : 'medium'} style={{ color: active ? colors.onAccent : colors.textMuted }}>
               {o.label}
@@ -230,8 +266,16 @@ export function SegmentedControl<T extends string>({
 }
 
 const styles = StyleSheet.create({
-  switchTrack: { width: 46, height: 26, borderRadius: 13, padding: 2, borderWidth: StyleSheet.hairlineWidth, justifyContent: 'center' },
-  switchKnob: { width: 20, height: 20, borderRadius: 10 },
+  switchTrack: { width: SW_W, height: 31, borderRadius: 16, padding: 2, justifyContent: 'center' },
+  switchKnob: {
+    height: SW_KNOB,
+    borderRadius: SW_KNOB / 2,
+    shadowColor: '#000',
+    shadowOpacity: 0.25,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
   checkbox: { width: 22, height: 22, borderRadius: 5, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   radioRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderRadius: radii.md, borderWidth: 1 },
   radioOuter: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
@@ -240,6 +284,18 @@ const styles = StyleSheet.create({
   sliderTrack: { height: 4, borderRadius: 2, overflow: 'hidden' },
   sliderFill: { height: 4 },
   sliderKnob: { position: 'absolute', width: 24, height: 24, borderRadius: 12, top: 6 },
-  segment: { flexDirection: 'row', borderRadius: radii.md, padding: 3, borderWidth: StyleSheet.hairlineWidth },
-  segmentItem: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 7, borderRadius: radii.sm },
+  segment: { flexDirection: 'row', borderRadius: radii.md, padding: 3 },
+  segmentThumb: {
+    position: 'absolute',
+    top: 3,
+    bottom: 3,
+    left: 3,
+    borderRadius: radii.md - 3,
+    shadowColor: '#000',
+    shadowOpacity: 0.18,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
+  segmentItem: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 8 },
 });
